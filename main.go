@@ -226,8 +226,14 @@ func main() {
 			}
 		}()
 	})
-	w.SetContent(container.NewVBox(widget.NewLabelWithStyle("Paperwing", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), widget.NewForm(widget.NewFormItem("Server", serverEntry), widget.NewFormItem("Client identity", userEntry)), container.NewHBox(connect, login), status))
-	if d, ok := a.(desktop.App); ok && trayAvailable() {
+	w.SetContent(container.NewVBox(widget.NewLabelWithStyle("Paperwing", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), widget.NewForm(widget.NewFormItem("Server", serverEntry), widget.NewFormItem("Client identity", userEntry)), container.NewHBox(connect, login, widget.NewButton("Quit", func() { cancel(); a.Quit() })), status))
+	if !trayAvailable() {
+		stopTray, ok := startX11Tray(w)
+		if ok {
+			defer stopTray()
+			w.SetCloseIntercept(func() { w.Hide() })
+		}
+	} else if d, ok := a.(desktop.App); ok {
 		d.SetSystemTrayMenu(fyne.NewMenu("Paperwing", fyne.NewMenuItem("Show", func() { w.Show() }), fyne.NewMenuItem("Quit", func() { cancel(); a.Quit() })))
 		w.SetCloseIntercept(func() { w.Hide() })
 	}

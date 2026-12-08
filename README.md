@@ -12,7 +12,7 @@ Install Go, GCC and Fyne's Linux development libraries, then:
 go run .
 ```
 
-Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. On Linux, if the desktop has no StatusNotifierWatcher (for example a plain IceWM session), the app runs without a tray and closing the window exits it.
+Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. On Linux, Paperwing supports both StatusNotifier and X11 XEmbed trays such as IceWM. Click the X11 tray icon to show the window; use the Quit button to exit. If neither tray is available, closing the window exits the app.
 
 Options: `-server https://print.example.com -user Guest-User`.
 

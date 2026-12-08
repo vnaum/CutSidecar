@@ -1,0 +1,25 @@
+# Paperwing
+
+Experimental Go/Fyne desktop client for PaperCut MF. The current prototype supports a tray menu, HTTPS connection, polling, username/password authentication, personal-account print confirmation and cancellation, and message, text and choice dialogs. It is not yet a replacement for the official client.
+
+**Do not use it for production printing yet.** Shared-account, advanced, manager, charge-rate and HTML-form dialogs are not implemented. Polling may consume events intended for another client with the same identity; do not run it alongside the official client or while print jobs are pending.
+
+## Run on Linux
+
+Install Go, GCC and Fyne's Linux development libraries, then:
+
+```sh
+go run .
+```
+
+Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. If your desktop does not show tray icons, keep the window open.
+
+Options: `-server https://print.example.com -user Guest-User`.
+
+The client checks TLS certificates and refuses HTTP or redirects. Passwords are sent only to the configured HTTPS server and are not saved. There is no automatic login or startup.
+
+## Research
+
+The installed PaperCut MF 22.1.3 build 66961 uses XML-RPC at `/rpc/clients/xmlrpc`. Client identity parameters are the configured username, machine name, and comma-separated local IP addresses. `client.getPendingActions` long-polls with timeout and action-info level; the server can request authentication, messages, print jobs, balance updates or dialogs. `client.authenticateUser` adds the login, password and preferred lifetime in seconds and returns a structure containing `success`, `error-msg` and `realname`.
+
+Simple confirmation jobs with only personal-account charging can be approved or cancelled. Message, text and choice dialogs return their selected button and input. Unsupported modes and processing errors stop polling and show an error; they are not silently approved. Shared-account selection, advanced and manager popups, charge rates and HTML-form dialogs need implementation. No real-server interoperability, macOS or Windows testing has been done yet.

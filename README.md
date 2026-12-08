@@ -14,7 +14,9 @@ go run .
 
 Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. On Linux, Paperwing supports both StatusNotifier and X11 XEmbed trays such as IceWM. Click the X11 tray icon to show the window; use the Quit button to exit. If neither tray is available, closing the window exits the app.
 
-Options: `-server https://print.example.com -user Guest-User`.
+On first launch, enter the HTTPS server and client identity and select Connect. Paperwing saves these settings on Connect and fills them in on subsequent launches. Disconnect to edit them. The file is `paperwing/config.json` under the operating system's user configuration directory: `$XDG_CONFIG_HOME` (normally `~/.config`) on Linux, `~/Library/Application Support` on macOS, and `%AppData%` on Windows.
+
+Options: `-server https://print.example.com -user Guest-User`. Supplied options override saved values; selecting Connect saves the displayed values.
 
 The client checks TLS certificates and refuses HTTP or redirects. Passwords are sent only to the configured HTTPS server and are not saved. There is no automatic login or startup.
 

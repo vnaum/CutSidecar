@@ -19,15 +19,31 @@ func main() {
 	server := flag.String("server", "", "PaperCut HTTPS server origin")
 	user := flag.String("user", "Guest-User", "PaperCut client identity")
 	flag.Parse()
+	path, configErr := configPath()
+	var saved config
+	if configErr == nil {
+		saved, configErr = loadConfig(path)
+	}
+	if saved.User == "" {
+		saved.User = "Guest-User"
+	}
+	flag.Visit(func(f *flag.Flag) {
+		switch f.Name {
+		case "server":
+			saved.Server = *server
+		case "user":
+			saved.User = *user
+		}
+	})
 	a := app.NewWithID("org.paperwing.client")
 	a.SetIcon(appIcon())
 	w := a.NewWindow("Paperwing")
 	w.Resize(fyne.NewSize(440, 230))
 	serverEntry := widget.NewEntry()
 	serverEntry.SetPlaceHolder("https://print.example.com")
-	serverEntry.SetText(*server)
+	serverEntry.SetText(saved.Server)
 	userEntry := widget.NewEntry()
-	userEntry.SetText(*user)
+	userEntry.SetText(saved.User)
 	status := widget.NewLabel("Disconnected")
 	status.Wrapping = fyne.TextWrapWord
 	ctx, cancel := context.WithCancel(context.Background())
@@ -99,6 +115,14 @@ func main() {
 		}
 		if c.user == "" {
 			dialog.ShowError(fmt.Errorf("client identity is required"), w)
+			return
+		}
+		if configErr != nil {
+			dialog.ShowError(fmt.Errorf("cannot load configuration: %w", configErr), w)
+			return
+		}
+		if err := saveConfig(path, config{Server: strings.TrimSpace(serverEntry.Text), User: c.user}); err != nil {
+			dialog.ShowError(fmt.Errorf("cannot save configuration: %w", err), w)
 			return
 		}
 		current = c

@@ -125,3 +125,14 @@ func (c *client) authenticate(ctx context.Context, username, password string, tt
 	err = c.call(ctx, "client.authenticateUser", args, &result)
 	return result, err
 }
+
+func (c *client) ping(ctx context.Context) error {
+	var ok bool
+	if err := c.call(ctx, "client.ping", nil, &ok); err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("server rejected ping")
+	}
+	return nil
+}

@@ -12,7 +12,6 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/driver/desktop"
-	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -21,7 +20,7 @@ func main() {
 	user := flag.String("user", "Guest-User", "PaperCut client identity")
 	flag.Parse()
 	a := app.NewWithID("org.paperwing.client")
-	a.SetIcon(theme.DocumentPrintIcon())
+	a.SetIcon(appIcon())
 	w := a.NewWindow("Paperwing")
 	w.Resize(fyne.NewSize(440, 230))
 	serverEntry := widget.NewEntry()
@@ -111,12 +110,41 @@ func main() {
 		connect.SetText("Disconnect")
 		status.SetText("Connecting…")
 		go func() {
+			connected := false
 			for pollCtx.Err() == nil {
+				if !connected {
+					pingCtx, cancelPing := context.WithTimeout(pollCtx, 10*time.Second)
+					err := c.ping(pingCtx)
+					cancelPing()
+					if pollCtx.Err() != nil {
+						return
+					}
+					if err != nil {
+						fyne.Do(func() {
+							if current == c {
+								status.SetText("Offline: " + err.Error())
+							}
+						})
+						select {
+						case <-pollCtx.Done():
+							return
+						case <-time.After(15 * time.Second):
+						}
+						continue
+					}
+					connected = true
+					fyne.Do(func() {
+						if current == c {
+							status.SetText("Connected")
+						}
+					})
+				}
 				actions, err := c.poll(pollCtx)
 				if pollCtx.Err() != nil {
 					return
 				}
 				if err != nil {
+					connected = false
 					fyne.Do(func() {
 						if current == c {
 							status.SetText("Offline: " + err.Error())
@@ -199,7 +227,7 @@ func main() {
 		}()
 	})
 	w.SetContent(container.NewVBox(widget.NewLabelWithStyle("Paperwing", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), widget.NewForm(widget.NewFormItem("Server", serverEntry), widget.NewFormItem("Client identity", userEntry)), container.NewHBox(connect, login), status))
-	if d, ok := a.(desktop.App); ok {
+	if d, ok := a.(desktop.App); ok && trayAvailable() {
 		d.SetSystemTrayMenu(fyne.NewMenu("Paperwing", fyne.NewMenuItem("Show", func() { w.Show() }), fyne.NewMenuItem("Quit", func() { cancel(); a.Quit() })))
 		w.SetCloseIntercept(func() { w.Hide() })
 	}

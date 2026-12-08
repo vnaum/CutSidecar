@@ -12,7 +12,7 @@ Install Go, GCC and Fyne's Linux development libraries, then:
 go run .
 ```
 
-Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. If your desktop does not show tray icons, keep the window open.
+Enter the server HTTPS origin (for example `https://print.example.com`) and client identity from the existing PaperCut configuration, then select Connect. Sign in when the server requests it or using the button. Closing the window hides it in the tray; use Quit in the tray menu to exit. On Linux, if the desktop has no StatusNotifierWatcher (for example a plain IceWM session), the app runs without a tray and closing the window exits it.
 
 Options: `-server https://print.example.com -user Guest-User`.
 

@@ -69,3 +69,22 @@ func TestRejectRedirect(t *testing.T) {
 		t.Fatal("accepted redirect")
 	}
 }
+
+func TestPing(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		if !strings.Contains(string(body), "client.ping") {
+			t.Errorf("unexpected request: %s", body)
+		}
+		io.WriteString(w, `<?xml version="1.0"?><methodResponse><params><param><value><boolean>1</boolean></value></param></params></methodResponse>`)
+	}))
+	defer server.Close()
+	c, err := newClient(server.URL, "guest")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.http = server.Client()
+	if err = c.ping(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}

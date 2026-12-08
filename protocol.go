@@ -136,3 +136,23 @@ func (c *client) ping(ctx context.Context) error {
 	}
 	return nil
 }
+
+func (c *client) startupAuthentication(ctx context.Context) (bool, error) {
+	args, err := identity(c.user)
+	if err != nil {
+		return false, err
+	}
+	var global struct {
+		Prompt bool `xmlrpc:"auth-popup-on-startup"`
+	}
+	if err = c.call(ctx, "client.getGlobalConfig", args[1:], &global); err != nil {
+		return false, err
+	}
+	var user struct {
+		Unauthenticated bool `xmlrpc:"conf.unauthenticated-user"`
+	}
+	if err = c.call(ctx, "client.getUserConfig", args, &user); err != nil {
+		return false, err
+	}
+	return global.Prompt && user.Unauthenticated, nil
+}

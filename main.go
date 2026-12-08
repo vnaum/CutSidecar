@@ -52,23 +52,28 @@ func main() {
 	var stop context.CancelFunc
 	var connect *widget.Button
 	var login *widget.Button
+	authOpen := false
 	showLogin := func() {}
 	showLogin = func() {
-		if current == nil {
+		if current == nil || authOpen {
 			return
 		}
+		authOpen = true
 		c := current
 		username := widget.NewEntry()
+		username.SetText(saved.Login)
 		password := widget.NewPasswordEntry()
 		ttl := widget.NewSelect([]string{"1 minute", "5 minutes", "15 minutes", "30 minutes", "60 minutes", "This print job"}, nil)
 		ttl.SetSelected("5 minutes")
 		form := dialog.NewForm("Printer authentication", "Sign in", "Cancel", []*widget.FormItem{widget.NewFormItem("Username", username), widget.NewFormItem("Password", password), widget.NewFormItem("Remember for", ttl)}, func(ok bool) {
 			if !ok {
+				authOpen = false
 				return
 			}
 			name, secret, selection := strings.TrimSpace(username.Text), password.Text, ttl.Selected
 			password.SetText("")
 			if name == "" || secret == "" {
+				authOpen = false
 				dialog.ShowError(fmt.Errorf("username and password are required"), w)
 				return
 			}
@@ -76,6 +81,10 @@ func main() {
 			go func() {
 				result, err := c.authenticate(ctx, name, secret, seconds)
 				fyne.Do(func() {
+					authOpen = false
+					if current != c {
+						return
+					}
 					if err != nil {
 						dialog.ShowError(err, w)
 					} else if !result.Success {
@@ -85,6 +94,10 @@ func main() {
 						}
 						dialog.ShowError(fmt.Errorf("%s", msg), w)
 					} else {
+						saved.Login = name
+						if err := saveConfig(path, saved); err != nil {
+							dialog.ShowError(fmt.Errorf("cannot save login: %w", err), w)
+						}
 						status.SetText("Authenticated: " + result.RealName)
 						dialog.ShowInformation("Paperwing", "Authentication successful", w)
 					}
@@ -121,7 +134,8 @@ func main() {
 			dialog.ShowError(fmt.Errorf("cannot load configuration: %w", configErr), w)
 			return
 		}
-		if err := saveConfig(path, config{Server: strings.TrimSpace(serverEntry.Text), User: c.user}); err != nil {
+		saved.Server, saved.User = strings.TrimSpace(serverEntry.Text), c.user
+		if err := saveConfig(path, saved); err != nil {
 			dialog.ShowError(fmt.Errorf("cannot save configuration: %w", err), w)
 			return
 		}
@@ -135,6 +149,7 @@ func main() {
 		status.SetText("Connecting…")
 		go func() {
 			connected := false
+			startupChecked := false
 			for pollCtx.Err() == nil {
 				if !connected {
 					pingCtx, cancelPing := context.WithTimeout(pollCtx, 10*time.Second)
@@ -155,6 +170,34 @@ func main() {
 						case <-time.After(15 * time.Second):
 						}
 						continue
+					}
+					if !startupChecked {
+						wantsLogin, err := c.startupAuthentication(pollCtx)
+						if pollCtx.Err() != nil {
+							return
+						}
+						if err != nil {
+							fyne.Do(func() {
+								if current == c {
+									status.SetText("Offline: " + err.Error())
+								}
+							})
+							select {
+							case <-pollCtx.Done():
+								return
+							case <-time.After(15 * time.Second):
+							}
+							continue
+						}
+						startupChecked = true
+						if wantsLogin {
+							fyne.Do(func() {
+								if current == c {
+									w.Show()
+									showLogin()
+								}
+							})
+						}
 					}
 					connected = true
 					fyne.Do(func() {
@@ -261,5 +304,9 @@ func main() {
 		d.SetSystemTrayMenu(fyne.NewMenu("Paperwing", fyne.NewMenuItem("Show", func() { w.Show() }), fyne.NewMenuItem("Quit", func() { cancel(); a.Quit() })))
 		w.SetCloseIntercept(func() { w.Hide() })
 	}
-	w.ShowAndRun()
+	w.Show()
+	if configErr == nil && saved.Server != "" && saved.User != "" {
+		fyne.Do(func() { connect.OnTapped() })
+	}
+	a.Run()
 }

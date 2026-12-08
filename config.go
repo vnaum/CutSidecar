@@ -10,6 +10,7 @@ import (
 type config struct {
 	Server string `json:"server"`
 	User   string `json:"user"`
+	Login  string `json:"login,omitempty"`
 }
 
 func configPath() (string, error) {

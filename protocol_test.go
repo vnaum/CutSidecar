@@ -88,3 +88,47 @@ func TestPing(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStartupAuthentication(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		global, user bool
+		want         bool
+	}{{"both enabled", true, true, true}, {"user already authenticated", true, false, false}, {"startup popup disabled", false, true, false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			boolean := func(v bool) string {
+				if v {
+					return "1"
+				}
+				return "0"
+			}
+			s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				data, _ := io.ReadAll(r.Body)
+				var field string
+				var value bool
+				switch {
+				case strings.Contains(string(data), "client.getGlobalConfig"):
+					field = "auth-popup-on-startup"
+					value = tc.global
+				case strings.Contains(string(data), "client.getUserConfig"):
+					field = "conf.unauthenticated-user"
+					value = tc.user
+				default:
+					t.Errorf("unexpected request: %s", data)
+					return
+				}
+				io.WriteString(w, `<?xml version="1.0"?><methodResponse><params><param><value><struct><member><name>`+field+`</name><value><boolean>`+boolean(value)+`</boolean></value></member></struct></value></param></params></methodResponse>`)
+			}))
+			defer s.Close()
+			c, err := newClient(s.URL, "Guest-User")
+			if err != nil {
+				t.Fatal(err)
+			}
+			c.http = s.Client()
+			got, err := c.startupAuthentication(context.Background())
+			if err != nil || got != tc.want {
+				t.Fatalf("got %v, %v; want %v", got, err, tc.want)
+			}
+		})
+	}
+}

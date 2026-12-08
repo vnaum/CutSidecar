@@ -12,7 +12,7 @@ func TestConfigRoundTrip(t *testing.T) {
 	if err != nil || cfg != (config{}) {
 		t.Fatalf("missing config: %+v %v", cfg, err)
 	}
-	want := config{Server: "https://print.example.com", User: "Guest-User"}
+	want := config{Server: "https://print.example.com", User: "Guest-User", Login: "alice"}
 	if err = saveConfig(path, want); err != nil {
 		t.Fatal(err)
 	}

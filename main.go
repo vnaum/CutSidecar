@@ -1,9 +1,13 @@
+//go:build !cli
+
 package main
 
 import (
 	"context"
 	"flag"
 	"fmt"
+	"log/slog"
+	"os"
 	"strings"
 	"time"
 
@@ -18,7 +22,14 @@ import (
 func main() {
 	server := flag.String("server", "", "PaperCut HTTPS server origin")
 	user := flag.String("user", "Guest-User", "PaperCut client identity")
+	verbose := flag.Bool("v", false, "enable debug logging (or PAPERWING_LOG=debug)")
 	flag.Parse()
+	level := slog.LevelInfo
+	if *verbose || strings.EqualFold(os.Getenv("PAPERWING_LOG"), "debug") {
+		level = slog.LevelDebug
+	}
+	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
+	slog.Info("Paperwing starting")
 	path, configErr := configPath()
 	var saved config
 	if configErr == nil {
@@ -59,6 +70,7 @@ func main() {
 			return
 		}
 		authOpen = true
+		slog.Info("Opening sign-in dialog")
 		c := current
 		username := widget.NewEntry()
 		username.SetText(saved.Login)
@@ -68,6 +80,7 @@ func main() {
 		form := dialog.NewForm("Printer authentication", "Sign in", "Cancel", []*widget.FormItem{widget.NewFormItem("Username", username), widget.NewFormItem("Password", password), widget.NewFormItem("Remember for", ttl)}, func(ok bool) {
 			if !ok {
 				authOpen = false
+				slog.Info("Sign-in cancelled")
 				return
 			}
 			name, secret, selection := strings.TrimSpace(username.Text), password.Text, ttl.Selected
@@ -78,6 +91,7 @@ func main() {
 				return
 			}
 			seconds := map[string]int{"1 minute": 60, "5 minutes": 300, "15 minutes": 900, "30 minutes": 1800, "60 minutes": 3600, "This print job": 0}[selection]
+			slog.Info("Sending authentication request")
 			go func() {
 				result, err := c.authenticate(ctx, name, secret, seconds)
 				fyne.Do(func() {
@@ -86,14 +100,17 @@ func main() {
 						return
 					}
 					if err != nil {
+						slog.Warn("Authentication request failed")
 						dialog.ShowError(err, w)
 					} else if !result.Success {
+						slog.Info("Authentication rejected")
 						msg := result.Error
 						if msg == "" {
 							msg = "Authentication failed"
 						}
 						dialog.ShowError(fmt.Errorf("%s", msg), w)
 					} else {
+						slog.Info("Authentication succeeded")
 						saved.Login = name
 						if err := saveConfig(path, saved); err != nil {
 							dialog.ShowError(fmt.Errorf("cannot save login: %w", err), w)
@@ -114,6 +131,7 @@ func main() {
 				stop()
 			}
 			current = nil
+			slog.Info("Disconnected")
 			status.SetText("Disconnected")
 			login.Disable()
 			connect.SetText("Connect")
@@ -140,6 +158,7 @@ func main() {
 			return
 		}
 		current = c
+		slog.Info("Connecting to PaperCut server")
 		pollCtx, stopPoll := context.WithCancel(ctx)
 		stop = stopPoll
 		serverEntry.Disable()
@@ -159,6 +178,7 @@ func main() {
 						return
 					}
 					if err != nil {
+						slog.Warn("Server ping failed; retrying in 15 seconds")
 						fyne.Do(func() {
 							if current == c {
 								status.SetText("Offline: " + err.Error())
@@ -177,6 +197,7 @@ func main() {
 							return
 						}
 						if err != nil {
+							slog.Warn("Could not load server authentication policy; retrying in 15 seconds")
 							fyne.Do(func() {
 								if current == c {
 									status.SetText("Offline: " + err.Error())
@@ -191,6 +212,7 @@ func main() {
 						}
 						startupChecked = true
 						if wantsLogin {
+							slog.Info("Server requires sign-in at startup")
 							fyne.Do(func() {
 								if current == c {
 									w.Show()
@@ -200,9 +222,10 @@ func main() {
 						}
 					}
 					connected = true
+					slog.Info("Connected; waiting for server events")
 					fyne.Do(func() {
 						if current == c {
-							status.SetText("Connected")
+							status.SetText("Connected — authentication not verified")
 						}
 					})
 				}
@@ -211,6 +234,7 @@ func main() {
 					return
 				}
 				if err != nil {
+					slog.Warn("Event polling failed; reconnecting in 15 seconds")
 					connected = false
 					fyne.Do(func() {
 						if current == c {
@@ -224,12 +248,8 @@ func main() {
 					}
 					continue
 				}
-				fyne.Do(func() {
-					if current == c {
-						status.SetText("Connected")
-					}
-				})
 				for _, action := range actions {
+					slog.Info("Received server event", "action", action)
 					var actionErr error
 					switch action {
 					case "AuthenticationRequested":
@@ -272,6 +292,7 @@ func main() {
 						actionErr = fmt.Errorf("unsupported server action: %s", action)
 					}
 					if actionErr != nil && pollCtx.Err() == nil {
+						slog.Warn("Event handling failed; polling stopped", "action", action)
 						fyne.Do(func() {
 							if current == c {
 								status.SetText("Action requires attention: " + actionErr.Error())
@@ -306,6 +327,7 @@ func main() {
 	}
 	w.Show()
 	if configErr == nil && saved.Server != "" && saved.User != "" {
+		slog.Info("Connecting automatically using saved settings")
 		fyne.Do(func() { connect.OnTapped() })
 	}
 	a.Run()

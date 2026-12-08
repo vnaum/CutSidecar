@@ -18,7 +18,22 @@ On first launch, enter the HTTPS server and client identity and select Connect. 
 
 Options: `-server https://print.example.com -user Guest-User`. Supplied options override saved values; selecting Connect saves the displayed values.
 
+Basic connection, authentication-policy and server-event logs go to stderr by default. Use `./paperwing -v` or `PAPERWING_LOG=debug ./paperwing` for XML-RPC method names and timings. Logs do not include request parameters, passwords or document names. `Connected` means the server is reachable; it does not establish that the user is authenticated.
+
+
 The client checks TLS certificates and refuses HTTP or redirects. Passwords are sent only to the configured HTTPS server and are not saved. The last successful login name is saved for convenience; the password must still be entered when the server requests it. Paperwing does not start automatically with the operating system.
+
+## Terminal client
+
+Build the standalone terminal client with `CGO_ENABLED=0 go build -tags cli -o paperwing-cli .`, then run:
+
+```sh
+./paperwing-cli
+```
+
+The CLI shares server, client identity and remembered login with the GUI. On first use it asks for missing settings. It connects automatically and handles server authentication requests, supported print confirmations and dialogs in the terminal. The sign-in prompt defaults to the last successful LDAP login, or the configured client identity if no login has been saved. The password is read without echo and requires an interactive terminal. Press Ctrl-C to exit.
+
+Use `./paperwing-cli -login` to request sign-in immediately, including when the server does not request it on startup. Options `-server`, `-user`, `-v` and `PAPERWING_LOG=debug` work as in the GUI. Do not run both clients at once with the same identity: they can consume each other's events. Unsupported print and dialog types stop the CLI with an error.
 
 ## Research
 

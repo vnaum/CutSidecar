@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -68,7 +69,12 @@ func identity(user string) ([]interface{}, error) {
 	return []interface{}{user, host, strings.Join(list, ",")}, nil
 }
 
-func (c *client) call(ctx context.Context, method string, args []interface{}, out interface{}) error {
+func (c *client) call(ctx context.Context, method string, args []interface{}, out interface{}) (err error) {
+	start := time.Now()
+	slog.Debug("XML-RPC request started", "method", method)
+	defer func() {
+		slog.Debug("XML-RPC request finished", "method", method, "duration", time.Since(start), "success", err == nil)
+	}()
 	req, err := xmlrpc.NewRequest(c.endpoint, method, args)
 	if err != nil {
 		return err
@@ -154,5 +160,6 @@ func (c *client) startupAuthentication(ctx context.Context) (bool, error) {
 	if err = c.call(ctx, "client.getUserConfig", args, &user); err != nil {
 		return false, err
 	}
+	slog.Info("Startup authentication policy", "startup_prompt", global.Prompt, "unauthenticated_user", user.Unauthenticated)
 	return global.Prompt && user.Unauthenticated, nil
 }

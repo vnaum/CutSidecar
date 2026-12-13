@@ -253,7 +253,7 @@ func (t *terminal) events(ctx context.Context, c *client, cfg *config, path stri
 	return nil
 }
 func runCLI(ctx context.Context, t *terminal, args []string) error {
-	flags := flag.NewFlagSet("paperwing-cli", flag.ContinueOnError)
+	flags := flag.NewFlagSet("cutsidecar-cli", flag.ContinueOnError)
 	flags.SetOutput(t.out)
 	server := flags.String("server", "", "PaperCut HTTPS server origin")
 	user := flags.String("user", "", "PaperCut client identity")
@@ -263,7 +263,7 @@ func runCLI(ctx context.Context, t *terminal, args []string) error {
 		return err
 	}
 	level := slog.LevelInfo
-	if *verbose || strings.EqualFold(os.Getenv("PAPERWING_LOG"), "debug") {
+	if *verbose || strings.EqualFold(os.Getenv("CUTSIDECAR_LOG"), "debug") {
 		level = slog.LevelDebug
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
@@ -386,7 +386,7 @@ func main() {
 		return string(b), err
 	}}
 	if err := runCLI(ctx, t, os.Args[1:]); err != nil && ctx.Err() == nil && !errors.Is(err, flag.ErrHelp) {
-		fmt.Fprintln(os.Stderr, "paperwing-cli:", err)
+		fmt.Fprintln(os.Stderr, "cutsidecar-cli:", err)
 		os.Exit(1)
 	}
 }

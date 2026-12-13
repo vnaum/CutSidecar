@@ -22,14 +22,14 @@ import (
 func main() {
 	server := flag.String("server", "", "PaperCut HTTPS server origin")
 	user := flag.String("user", "Guest-User", "PaperCut client identity")
-	verbose := flag.Bool("v", false, "enable debug logging (or PAPERWING_LOG=debug)")
+	verbose := flag.Bool("v", false, "enable debug logging (or CUTSIDECAR_LOG=debug)")
 	flag.Parse()
 	level := slog.LevelInfo
-	if *verbose || strings.EqualFold(os.Getenv("PAPERWING_LOG"), "debug") {
+	if *verbose || strings.EqualFold(os.Getenv("CUTSIDECAR_LOG"), "debug") {
 		level = slog.LevelDebug
 	}
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level})))
-	slog.Info("Paperwing starting")
+	slog.Info("CutSidecar starting")
 	path, configErr := configPath()
 	var saved config
 	if configErr == nil {
@@ -46,9 +46,9 @@ func main() {
 			saved.User = *user
 		}
 	})
-	a := app.NewWithID("org.paperwing.client")
+	a := app.NewWithID("org.cutsidecar.client")
 	a.SetIcon(appIcon())
-	w := a.NewWindow("Paperwing")
+	w := a.NewWindow("CutSidecar")
 	w.Resize(fyne.NewSize(440, 230))
 	serverEntry := widget.NewEntry()
 	serverEntry.SetPlaceHolder("https://print.example.com")
@@ -116,7 +116,7 @@ func main() {
 							dialog.ShowError(fmt.Errorf("cannot save login: %w", err), w)
 						}
 						status.SetText("Authenticated: " + result.RealName)
-						dialog.ShowInformation("Paperwing", "Authentication successful", w)
+						dialog.ShowInformation("CutSidecar", "Authentication successful", w)
 					}
 				})
 			}()
@@ -314,7 +314,7 @@ func main() {
 			}
 		}()
 	})
-	w.SetContent(container.NewVBox(widget.NewLabelWithStyle("Paperwing", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), widget.NewForm(widget.NewFormItem("Server", serverEntry), widget.NewFormItem("Client identity", userEntry)), container.NewHBox(connect, login, widget.NewButton("Quit", func() { cancel(); a.Quit() })), status))
+	w.SetContent(container.NewVBox(widget.NewLabelWithStyle("CutSidecar", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}), widget.NewForm(widget.NewFormItem("Server", serverEntry), widget.NewFormItem("Client identity", userEntry)), container.NewHBox(connect, login, widget.NewButton("Quit", func() { cancel(); a.Quit() })), status))
 	if !trayAvailable() {
 		stopTray, ok := startX11Tray(w)
 		if ok {
@@ -322,7 +322,7 @@ func main() {
 			w.SetCloseIntercept(func() { w.Hide() })
 		}
 	} else if d, ok := a.(desktop.App); ok {
-		d.SetSystemTrayMenu(fyne.NewMenu("Paperwing", fyne.NewMenuItem("Show", func() { w.Show() }), fyne.NewMenuItem("Quit", func() { cancel(); a.Quit() })))
+		d.SetSystemTrayMenu(fyne.NewMenu("CutSidecar", fyne.NewMenuItem("Show", func() { w.Show() }), fyne.NewMenuItem("Quit", func() { cancel(); a.Quit() })))
 		w.SetCloseIntercept(func() { w.Hide() })
 	}
 	w.Show()

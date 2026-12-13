@@ -27,5 +27,5 @@ func appIcon() fyne.Resource {
 	}
 	var b bytes.Buffer
 	_ = png.Encode(&b, img)
-	return fyne.NewStaticResource("paperwing.png", b.Bytes())
+	return fyne.NewStaticResource("cutsidecar.png", b.Bytes())
 }

@@ -1,3 +1,6 @@
-/paperwing
+/cutsidecar
 *.exe
+/cutsidecar-cli
+# Binaries produced before the rename
+/paperwing
 /paperwing-cli

@@ -18,14 +18,21 @@ func configPath() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(dir, "paperwing", "config.json"), nil
+	return filepath.Join(dir, "cutsidecar", "config.json"), nil
 }
 
 func loadConfig(path string) (config, error) {
 	var cfg config
 	data, err := os.ReadFile(path)
 	if os.IsNotExist(err) {
-		return cfg, nil
+		// Preserve settings from installations made before the rename.
+		if filepath.Base(filepath.Dir(path)) == "cutsidecar" {
+			legacy := filepath.Join(filepath.Dir(filepath.Dir(path)), "paperwing", filepath.Base(path))
+			data, err = os.ReadFile(legacy)
+		}
+		if os.IsNotExist(err) {
+			return cfg, nil
+		}
 	}
 	if err != nil {
 		return cfg, err

@@ -7,7 +7,7 @@ import (
 )
 
 func TestConfigRoundTrip(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "paperwing", "config.json")
+	path := filepath.Join(t.TempDir(), "cutsidecar", "config.json")
 	cfg, err := loadConfig(path)
 	if err != nil || cfg != (config{}) {
 		t.Fatalf("missing config: %+v %v", cfg, err)
@@ -36,5 +36,27 @@ func TestInvalidConfigIsNotIgnored(t *testing.T) {
 	}
 	if _, err := loadConfig(path); err == nil {
 		t.Fatal("expected invalid config error")
+	}
+}
+
+func TestLegacyConfigFallback(t *testing.T) {
+	dir := t.TempDir()
+	oldPath := filepath.Join(dir, "paperwing", "config.json")
+	newPath := filepath.Join(dir, "cutsidecar", "config.json")
+	old := config{Server: "https://print.example.com", User: "legacy"}
+	if err := saveConfig(oldPath, old); err != nil {
+		t.Fatal(err)
+	}
+	got, err := loadConfig(newPath)
+	if err != nil || got != old {
+		t.Fatalf("legacy config: got %+v, %v", got, err)
+	}
+	updated := config{Server: old.Server, User: "updated"}
+	if err := saveConfig(newPath, updated); err != nil {
+		t.Fatal(err)
+	}
+	got, err = loadConfig(newPath)
+	if err != nil || got != updated {
+		t.Fatalf("new config: got %+v, %v", got, err)
 	}
 }

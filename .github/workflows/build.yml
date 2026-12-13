@@ -25,7 +25,7 @@ jobs:
             artifact: cutsidecar-windows-amd64
             extension: .exe
           - name: macOS arm64
-            runner: macos-15-arm64
+            runner: macos-15
             artifact: cutsidecar-macos-arm64
             extension: ''
     steps:

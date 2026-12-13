@@ -44,3 +44,7 @@ Use `./cutsidecar-cli -login` to request sign-in immediately, including when the
 The installed PaperCut MF 22.1.3 build 66961 uses XML-RPC at `/rpc/clients/xmlrpc`. Client identity parameters are the configured username, machine name, and comma-separated local IP addresses. `client.getPendingActions` long-polls with timeout and action-info level; the server can request authentication, messages, print jobs, balance updates or dialogs. `client.authenticateUser` adds the login, password and preferred lifetime in seconds and returns a structure containing `success`, `error-msg` and `realname`.
 
 Simple confirmation jobs with only personal-account charging can be approved or cancelled. Message, text and choice dialogs return their selected button and input. Unsupported modes and processing errors stop polling and show an error; they are not silently approved. Shared-account selection, advanced and manager popups, charge rates and HTML-form dialogs need implementation. No real-server interoperability, macOS or Windows testing has been done yet.
+
+## CI builds
+
+GitHub Actions builds the GUI and terminal clients for Linux amd64, Windows amd64, and macOS arm64 on pushes and pull requests. Download the corresponding artifact from a successful run under the repository's Actions tab. Version tags starting with `v` also publish the binaries as ZIP files on the GitHub Releases page. These are standalone binaries; macOS builds are not packaged as an app bundle or signed.
